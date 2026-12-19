@@ -4,7 +4,10 @@ from app import db
 
 app = FastAPI(title="Meter Data Service")
 
-
+@app.on_event("startup")
+def startup():
+    db.init_db()
+    
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "db": "ok" if db.ping() else "unreachable"}
