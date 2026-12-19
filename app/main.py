@@ -12,6 +12,9 @@ def startup():
 def health() -> dict:
     return {"status": "ok", "db": "ok" if db.ping() else "unreachable"}
 
+@app.get("/customers")
+def get_customers():
+    return db.get_customers()
 
 # TODO: GET /runs/{date}
 # TODO: GET /customers/{id}/usage?date=YYYY-MM-DD

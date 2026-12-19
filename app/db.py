@@ -92,6 +92,16 @@ def upsert_readings(customer_id, meter_id, local_date, readings):
                 rows,
             )
 
+def get_customers():
+    with connect() as conn:
+        return conn.execute(
+            """
+            SELECT id, meter_id, city
+            FROM customers
+            ORDER BY id;
+            """
+        ).fetchall()
+
 def ping() -> bool:
     try:
         with connect() as conn:
