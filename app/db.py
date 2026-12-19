@@ -28,6 +28,70 @@ def init_db():
         CREATE INDEX IF NOT EXISTS readings_customer_date_idx ON readings(customer_id, local_date);
         """)
 
+def upsert_customer(customer):
+    with connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO customers (
+                id,
+                meter_id,
+                city
+            )
+            VALUES (%s, %s, %s)
+            ON CONFLICT (id)
+            DO UPDATE SET
+                meter_id = EXCLUDED.meter_id,
+                city = EXCLUDED.city;
+            """,
+            (
+                customer["id"],
+                customer["meter_id"],
+                customer["city"]
+            )
+        )
+
+def upsert_readings(customer_id, meter_id, local_date, readings):
+    if not readings:
+        return
+
+    rows = [
+        (
+            meter_id,
+            reading["interval_start"],
+            customer_id,
+            local_date,
+            reading["kwh"],
+            reading["revision"],
+        )
+        for reading in readings
+    ]
+
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.executemany(
+                """
+                INSERT INTO readings (
+                    meter_id,
+                    interval_start,
+                    customer_id,
+                    local_date,
+                    kwh,
+                    revision
+                )
+                VALUES (%s, %s, %s, %s, %s, %s)
+
+                ON CONFLICT (meter_id, interval_start)
+                DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id,
+                    local_date = EXCLUDED.local_date,
+                    kwh = EXCLUDED.kwh,
+                    revision = EXCLUDED.revision
+
+                WHERE EXCLUDED.revision > readings.revision;
+                """,
+                rows,
+            )
+
 def ping() -> bool:
     try:
         with connect() as conn:

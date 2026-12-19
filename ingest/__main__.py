@@ -10,9 +10,9 @@ Inside Docker:
 import argparse
 import datetime as dt
 import os
-# import sys
 import time
 import httpx
+from app import db
 
 UTILITY_API_BASE_URL = os.getenv("UTILITY_API_BASE_URL", "http://localhost:8000")
 
@@ -55,12 +55,24 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Retrieved {len(customers)} customers")
 
         for customer in customers:
+            db.upsert_customer(customer)
+
+        for customer in customers:
             customer_id = customer["id"]
 
             readings = request_json(
                 client,
                 f"/customers/{customer_id}/reads",
                 params={"date": args.date.isoformat()}
+            )
+
+            meter_readings = readings["reads"]
+
+            db.upsert_readings(
+                customer_id=customer_id,
+                meter_id=customer["meter_id"],
+                local_date=args.date,
+                readings=meter_readings,
             )
 
             print(
