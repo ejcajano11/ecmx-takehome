@@ -9,17 +9,64 @@ Inside Docker:
 
 import argparse
 import datetime as dt
+import os
+# import sys
+import time
+import httpx
 
+UTILITY_API_BASE_URL = os.getenv("UTILITY_API_BASE_URL", "http://localhost:8000")
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="ingest", description="Ingest one day of meter reads.")
     parser.add_argument("--date", required=True, type=dt.date.fromisoformat, help="Local date, YYYY-MM-DD")
+    parser.add_argument("--all", action="store_true", help="refetch all customers, including successful ones")
     return parser.parse_args(argv)
 
+def request_json(client, url, params=None, attempts=5):
+    last = None
+    for attempt in range(attempts):
+        try:
+            r=client.get(url, params=params, timeout=10.0)
+            if r.status_code == 404: 
+                raise ValueError(r.json().get("detail","Not found"))
+            r.raise_for_status()
+            return r.json()
+        except ValueError:
+            raise
+        except httpx.HTTPError as e:
+            last=e
+            if attempt < attempts-1: time.sleep(min(0.25 * (2**attempt), 3))
+    raise RuntimeError(f"request failed after {attempts} attempts: {last}")
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     print(f"TODO: ingest reads for {args.date}")
+    print(f"Force ingestion: {args.all}")
+
+    with httpx.Client(
+        base_url=UTILITY_API_BASE_URL
+    ) as client:
+
+        customers = request_json(
+            client,
+            "/customers"
+        )
+
+        print(f"Retrieved {len(customers)} customers")
+
+        for customer in customers:
+            customer_id = customer["id"]
+
+            readings = request_json(
+                client,
+                f"/customers/{customer_id}/reads",
+                params={"date": args.date.isoformat()}
+            )
+
+            print(
+                f"Customer {customer_id}: "
+                f"{len(readings['reads'])} readings retrieved"
+            )
 
 
 if __name__ == "__main__":
