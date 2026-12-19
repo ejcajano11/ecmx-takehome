@@ -60,25 +60,42 @@ def main(argv: list[str] | None = None) -> None:
         for customer in customers:
             customer_id = customer["id"]
 
-            readings = request_json(
-                client,
-                f"/customers/{customer_id}/reads",
-                params={"date": args.date.isoformat()}
-            )
+            try:
+                readings = request_json(
+                    client,
+                    f"/customers/{customer_id}/reads",
+                    params={"date": args.date.isoformat()}
+                )
 
-            meter_readings = readings["reads"]
+                meter_readings = readings["reads"]
 
-            db.upsert_readings(
-                customer_id=customer_id,
-                meter_id=customer["meter_id"],
-                local_date=args.date,
-                readings=meter_readings,
-            )
+                db.upsert_readings(
+                    customer_id=customer_id,
+                    meter_id=customer["meter_id"],
+                    local_date=args.date,
+                    readings=meter_readings,
+                )
 
-            print(
-                f"Customer {customer_id}: "
-                f"{len(readings['reads'])} readings retrieved"
-            )
+                db.upsert_fetch_status(
+                    customer_id=customer_id,
+                    local_date=args.date,
+                    succeeded=True,
+                )
+
+                print(
+                    f"Customer {customer_id}: "
+                    f"{len(meter_readings)} readings retrieved and saved"
+                )
+
+            except Exception as e:
+                db.upsert_fetch_status(
+                    customer_id=customer_id,
+                    local_date=args.date,
+                    succeeded=False,
+                    last_error=str(e),
+                )
+
+                print(f"Customer {customer_id}: FAILED - {e}")
 
 
 if __name__ == "__main__":

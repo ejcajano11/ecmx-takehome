@@ -28,6 +28,7 @@ def init_db():
         CREATE INDEX IF NOT EXISTS readings_customer_date_idx ON readings(customer_id, local_date);
         """)
 
+# insert or update a customer record
 def upsert_customer(customer):
     with connect() as conn:
         conn.execute(
@@ -50,6 +51,7 @@ def upsert_customer(customer):
             )
         )
 
+# insert or update readings for a customer on a specific date
 def upsert_readings(customer_id, meter_id, local_date, readings):
     if not readings:
         return
@@ -92,6 +94,30 @@ def upsert_readings(customer_id, meter_id, local_date, readings):
                 rows,
             )
 
+# insert or update the fetch status for a customer on a specific date
+def upsert_fetch_status(customer_id, local_date, succeeded, last_error=None):
+    with connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO fetch_status (
+                customer_id,
+                local_date,
+                succeeded,
+                last_error,
+                fetched_at
+            )
+            VALUES (%s, %s, %s, %s, now())
+
+            ON CONFLICT (customer_id, local_date)
+            DO UPDATE SET
+                succeeded = EXCLUDED.succeeded,
+                last_error = EXCLUDED.last_error,
+                fetched_at = now();
+            """,
+            (customer_id, local_date, succeeded, last_error)
+        )            
+
+# to get all customers - to check if api is working and to get list of customers for ingestion
 def get_customers():
     with connect() as conn:
         return conn.execute(
@@ -101,6 +127,53 @@ def get_customers():
             ORDER BY id;
             """
         ).fetchall()
+
+def get_run_status(local_date):
+    with connect() as conn:
+        return conn.execute(
+            """
+            SELECT
+                c.id AS customer_id,
+                c.meter_id,
+                fs.succeeded,
+                fs.last_error,
+                COUNT(r.interval_start) AS actual_readings
+            FROM fetch_status fs
+            JOIN customers c
+                ON c.id = fs.customer_id
+            LEFT JOIN readings r
+                ON r.customer_id = c.id
+                AND r.local_date = fs.local_date
+            WHERE fs.local_date = %s
+            GROUP BY
+                c.id,
+                c.meter_id,
+                fs.succeeded,
+                fs.last_error
+            ORDER BY c.id;
+            """,
+            (local_date,)
+        ).fetchall()
+
+# to get readings for a specific customer on a specific date
+def get_customer_readings(customer_id, local_date):
+    with connect() as conn:
+        return conn.execute(
+            """
+            SELECT
+                meter_id,
+                interval_start,
+                local_date,
+                kwh,
+                revision
+            FROM readings
+            WHERE customer_id = %s
+              AND local_date = %s
+            ORDER BY interval_start;
+            """,
+            (customer_id, local_date)
+        ).fetchall()
+
 
 def ping() -> bool:
     try:
