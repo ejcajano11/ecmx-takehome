@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Meter Data Dashboard</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Meter Data Dashboard</h1>
+        <p>Customer ingestion monitoring and electricity usage analytics</p>
+    </header>
+
+    <main>
+
+        <!-- Date Selection -->
+        <section class="panel">
+            <h2>Dashboard Overview</h2>
+
+            <label for="runDate">Ingestion Date</label>
+
+            <select id="runDate">
+                <option value="">Loading available dates...</option>
+            </select>
+        </section>
+
+        <!-- Summary Cards -->
+        <section class="summary">
+
+            <div class="card">
+                <h3>Total Customers</h3>
+                <p id="totalCustomers">-</p>
+            </div>
+
+            <div class="card">
+                <h3>Succeeded</h3>
+                <p id="succeeded">-</p>
+            </div>
+
+            <div class="card">
+                <h3>Failed</h3>
+                <p id="failed">-</p>
+            </div>
+
+            <div class="card">
+                <h3>Missing Readings</h3>
+                <p id="missingReadings">-</p>
+            </div>
+
+        </section>
+
+        <!-- Customer Ingestion Status -->
+        <section class="panel">
+
+            <h2>Customer Ingestion Status</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer ID</th>
+                        <th>Meter ID</th>
+                        <th>Status</th>
+                        <th>Missing Readings</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+
+                <tbody id="customerTable">
+                    <tr>
+                        <td colspan="5">
+                            Select a date to load customers.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </section>
+
+        <!-- Customer Usage -->
+        <section class="panel">
+
+            <h2>Customer Hourly Usage</h2>
+
+            <label for="customerSelect">
+                Select Customer
+            </label>
+
+            <select id="customerSelect">
+                <option value="">Select a customer</option>
+            </select>
+
+            <div id="usageSummary"></div>
+
+            <div id="usageChart">
+                Select a customer to view hourly usage.
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="/static/app.js"></script>
+
+</body>
+</html>

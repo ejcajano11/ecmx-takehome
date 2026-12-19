@@ -1,0 +1,335 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --background: #141414;
+    --surface: #1f1f1f;
+    --surface-light: #292929;
+    --border: #333333;
+    --primary: #e50914;
+    --primary-hover: #f6121d;
+    --text: #ffffff;
+    --text-muted: #a3a3a3;
+    --success: #46d369;
+    --danger: #ff5555;
+    --warning: #f5c518;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+/* Header */
+
+header {
+    padding: 28px 5%;
+    background: linear-gradient(
+        180deg,
+        #1c1c1c 0%,
+        #141414 100%
+    );
+    border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+header h1::first-letter {
+    color: var(--primary);
+}
+
+header p {
+    margin: 8px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* Main layout */
+
+main {
+    max-width: 1400px;
+    margin: auto;
+    padding: 30px 5%;
+}
+
+/* Panels */
+
+.panel {
+    background: var(--surface);
+    padding: 24px;
+    margin-bottom: 24px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+}
+
+.panel h2 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* Form controls */
+
+label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+input,
+select {
+    width: 100%;
+    max-width: 350px;
+    padding: 13px 15px;
+    background: var(--surface-light);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+}
+
+input:focus,
+select:focus {
+    border-color: var(--primary);
+}
+
+select option {
+    background: var(--surface);
+    color: var(--text);
+}
+
+/* Summary cards */
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.card {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    padding: 24px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    border-color: #555;
+}
+
+.card h3 {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.card p {
+    margin: 15px 0 0;
+    font-size: 34px;
+    font-weight: 800;
+}
+
+/* Individual card accents */
+
+.card:nth-child(1) {
+    border-top: 3px solid #e50914;
+}
+
+.card:nth-child(2) {
+    border-top: 3px solid var(--success);
+}
+
+.card:nth-child(3) {
+    border-top: 3px solid var(--danger);
+}
+
+.card:nth-child(4) {
+    border-top: 3px solid var(--warning);
+}
+
+.card:nth-child(2) p {
+    color: var(--success);
+}
+
+.card:nth-child(3) p {
+    color: var(--danger);
+}
+
+.card:nth-child(4) p {
+    color: var(--warning);
+}
+
+/* Tables */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+thead {
+    background: var(--surface-light);
+}
+
+th {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+th,
+td {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+td {
+    font-size: 13px;
+    color: #e5e5e5;
+}
+
+tbody tr {
+    transition: background 0.2s;
+}
+
+tbody tr:hover {
+    background: #292929;
+}
+
+tr.failed {
+    background: rgba(229, 9, 20, 0.08);
+}
+
+tr.failed:hover {
+    background: rgba(229, 9, 20, 0.15);
+}
+
+tr.selected {
+    outline: 2px solid var(--primary);
+}
+
+/* Status indicators */
+
+.status-success {
+    color: var(--success);
+    font-weight: 700;
+}
+
+.status-failed {
+    color: var(--danger);
+    font-weight: 700;
+}
+
+/* Usage section */
+
+#usageSummary {
+    margin: 20px 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+#usageChart {
+    margin-top: 24px;
+    min-height: 250px;
+    padding: 20px;
+    background: var(--surface-light);
+    border-radius: 8px;
+    color: var(--text-muted);
+}
+
+/* Buttons */
+
+button {
+    padding: 12px 20px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: var(--primary-hover);
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .summary {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    header {
+        padding: 24px;
+    }
+
+    header h1 {
+        font-size: 24px;
+    }
+
+    main {
+        padding: 20px;
+    }
+
+    .summary {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .card p {
+        font-size: 26px;
+    }
+
+    .panel {
+        padding: 16px;
+    }
+
+    table {
+        min-width: 650px;
+    }
+
+    .panel:has(table) {
+        overflow-x: auto;
+    }
+
+    th,
+    td {
+        padding: 12px;
+    }
+}

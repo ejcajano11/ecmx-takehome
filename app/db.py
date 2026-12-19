@@ -28,6 +28,18 @@ def init_db():
         CREATE INDEX IF NOT EXISTS readings_customer_date_idx ON readings(customer_id, local_date);
         """)
 
+        # add follow up column to track if a customer has ever had a successful fetch
+        c.execute("""
+            ALTER TABLE fetch_status
+            ADD COLUMN IF NOT EXISTS ever_succeeded BOOLEAN NOT NULL DEFAULT FALSE;
+        """)
+
+        c.execute("""
+            UPDATE fetch_status
+            SET ever_succeeded = succeeded
+            WHERE ever_succeeded = FALSE AND succeeded = TRUE;
+        """)
+
 # insert or update a customer record
 def upsert_customer(customer):
     with connect() as conn:
@@ -104,17 +116,20 @@ def upsert_fetch_status(customer_id, local_date, succeeded, last_error=None):
                 local_date,
                 succeeded,
                 last_error,
-                fetched_at
+                fetched_at,
+                ever_succeeded
             )
-            VALUES (%s, %s, %s, %s, now())
+            VALUES (%s, %s, %s, %s, now(), %s)
 
             ON CONFLICT (customer_id, local_date)
             DO UPDATE SET
                 succeeded = EXCLUDED.succeeded,
                 last_error = EXCLUDED.last_error,
-                fetched_at = now();
+                fetched_at = now(),
+                ever_succeeded =
+                    fetch_status.ever_succeeded OR EXCLUDED.succeeded;
             """,
-            (customer_id, local_date, succeeded, last_error)
+            (customer_id, local_date, succeeded, last_error, succeeded)
         )            
 
 # to get all customers - to check if api is working and to get list of customers for ingestion
@@ -128,6 +143,17 @@ def get_customers():
             """
         ).fetchall()
 
+# to get all available run dates for which we have ingestion results
+def get_available_run_dates():
+    with connect() as conn:
+        return conn.execute(
+            """
+            SELECT DISTINCT local_date
+            FROM fetch_status
+            ORDER BY local_date DESC;
+            """
+        ).fetchall()
+
 def get_run_status(local_date):
     with connect() as conn:
         return conn.execute(
@@ -136,6 +162,7 @@ def get_run_status(local_date):
                 c.id AS customer_id,
                 c.meter_id,
                 fs.succeeded,
+                fs.ever_succeeded,
                 fs.last_error,
                 COUNT(r.interval_start) AS actual_readings
             FROM fetch_status fs
@@ -149,6 +176,7 @@ def get_run_status(local_date):
                 c.id,
                 c.meter_id,
                 fs.succeeded,
+                fs.ever_succeeded,
                 fs.last_error
             ORDER BY c.id;
             """,

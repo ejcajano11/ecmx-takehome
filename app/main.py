@@ -1,13 +1,20 @@
-from fastapi import FastAPI
-
-from app import db
-from datetime import date
-from fastapi import FastAPI, HTTPException, Query
-
 from datetime import date, datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app import db
+
 app = FastAPI(title="Meter Data Service")
+STATIC_DIR = Path(__file__).parent / "static"
+app.mount(
+    "/static",
+    StaticFiles(directory=STATIC_DIR),
+    name="static"
+)
 
 @app.on_event("startup")
 def startup():
@@ -43,7 +50,7 @@ def get_run(run_date: date):
 
         # Missing readings are unknown if the customer
         # has never had a successful fetch.
-        if row["succeeded"]:
+        if row["ever_succeeded"]:
             missing_readings = max(
                 expected_readings - actual_readings,
                 0
@@ -104,7 +111,19 @@ def get_customer_usage(
     }
 
 # TODO: the dashboard (served from here or as its own service, your choice)
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(STATIC_DIR / "index.html")
 
+# for testing purposes, an endpoint to get all available run dates
+@app.get("/runs")
+def get_available_run_dates():
+    results = db.get_available_run_dates()
+
+    return [
+        row["local_date"].isoformat()
+        for row in results
+    ]
 
 # resusable function to calculate the expected number of readings for a given date
 def get_expected_readings(local_date: date) -> int:
