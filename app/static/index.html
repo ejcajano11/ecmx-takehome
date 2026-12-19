@@ -19,7 +19,7 @@
 
     <main>
 
-        <!-- Date Selection -->
+        <!-- Dashboard Overview -->
         <section class="panel">
             <h2>Dashboard Overview</h2>
 
@@ -60,52 +60,63 @@
 
             <h2>Customer Ingestion Status</h2>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Customer ID</th>
-                        <th>Meter ID</th>
-                        <th>Status</th>
-                        <th>Missing Readings</th>
-                        <th>Error</th>
-                    </tr>
-                </thead>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Customer ID</th>
+                            <th>Meter ID</th>
+                            <th>Status</th>
+                            <th>Missing Readings</th>
+                            <th>Error</th>
+                            <th>Hourly Usage</th>
+                        </tr>
+                    </thead>
 
-                <tbody id="customerTable">
-                    <tr>
-                        <td colspan="5">
-                            Select a date to load customers.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
-        </section>
-
-        <!-- Customer Usage -->
-        <section class="panel">
-
-            <h2>Customer Hourly Usage</h2>
-
-            <label for="customerSelect">
-                Select Customer
-            </label>
-
-            <select id="customerSelect">
-                <option value="">Select a customer</option>
-            </select>
-
-            <div id="usageSummary"></div>
-
-            <div id="usageChart">
-                Select a customer to view hourly usage.
+                    <tbody id="customerTable">
+                        <tr>
+                            <td colspan="6">
+                                Select a date to load customers.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
 
         </section>
+
+        <!-- Customer Hourly Usage Modal -->
+        <div id="usageModal" class="modal">
+
+            <div class="modal-content usage-modal-content">
+
+                <div class="modal-header">
+                    <div>
+                        <h2>Customer Hourly Usage</h2>
+                        <p>Electricity consumption breakdown by hour.</p>
+                    </div>
+
+                    <button id="closeUsageModal" class="close-button">
+                        &times;
+                    </button>
+                </div>
+
+                <div id="usageSummary">
+                    Loading usage statistics...
+                </div>
+
+                <div id="usageChart">
+                    Loading hourly usage...
+                </div>
+
+            </div>
+
+        </div>
 
     </main>
 
     <script src="/static/app.js"></script>
 
 </body>
+
 </html>

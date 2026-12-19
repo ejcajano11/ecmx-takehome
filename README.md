@@ -1,81 +1,111 @@
-# Meter-Data Service: starter repo
+# Meter Data Ingestion System
 
-This repo does the setup for you, so you can spend your time on the interesting parts. Read the assignment brief (`EcoMetricx-take-home-brief.pdf`, in the zip you received) first. This README only covers what's already here and how to run it.
+## Overview
 
-## What's already here
+A Python-based meter data ingestion application that retrieves electricity readings from a mock utility API, validates and stores them in PostgreSQL, and provides a dashboard for monitoring ingestion results and hourly consumption.
 
-| Piece | Where |
-| --- | --- |
-| Postgres 16, the mock utility API and an empty app, wired together | `docker-compose.yml` |
-| The mock utility API (source included; please don't change it) | `mock-utility-api/` |
-| A FastAPI app with `GET /health` (it also checks the database) | `app/main.py` |
-| A database connection helper | `app/db.py` |
-| An `ingest` command that reads `--date` and does nothing else yet | `ingest/__main__.py` |
-| pytest, with two smoke tests | `tests/` |
+## Architecture
 
-Everything else is yours: the schema, the API client, storage, both endpoints, the dashboard, your tests and your docs. Change or replace anything outside `mock-utility-api/`, including the dependencies and the folder structure.
+```text
+Mock Utility API
+       |
+       v
+Python Ingestion Service
+       |
+       v
+Validation and Processing
+       |
+       v
+PostgreSQL
+       |
+       v
+FastAPI Backend
+       |
+       v
+Operator Dashboard
+```
 
-## What you need
+## Features
 
-- Docker Desktop (Windows or Mac) or Docker Engine (Linux), with Docker Compose. Check with `docker compose version`.
-- About 2 GB of free disk space.
-- Git.
+- Ingest meter readings for a specified date.
+- Retry failed API requests with timeout handling.
+- Validate incoming data.
+- Prevent duplicate readings.
+- Handle revised readings without overwriting newer revisions with older data.
+- Support rerunning ingestion.
+- Track customer ingestion status and errors.
+- Aggregate readings into hourly consumption.
+- Handle California daylight saving time.
+- Display ingestion summaries and customer statuses.
+- Visualize customer hourly usage and missing readings.
 
-## Getting started
+## Requirements
+
+- Docker
+- Docker Compose
+
+## Running the Application
+
+Start the application and its dependencies:
 
 ```bash
-git init
-git add .
-git commit -m "Starter repo"
-cp .env.example .env
 docker compose up --build
 ```
 
-If git asks who you are, run `git config --global user.name "Your Name"` and `git config --global user.email you@example.com`, then commit again.
-
-On Windows Command Prompt, use `copy .env.example .env`. The `.env` file is optional: the defaults work without it.
-
-Then:
-
-- App: http://localhost:8000/health
-- Mock utility API docs: http://localhost:8080/docs
-- Postgres: `localhost:5432`, user, password and database all `meter`
-
-In a second terminal, while `docker compose up` is running:
+Run ingestion for a specific date:
 
 ```bash
 docker compose run --rm app python -m ingest --date 2026-11-01
+```
+
+Run automated tests:
+
+```bash
 docker compose run --rm app pytest
 ```
 
-The app reloads by itself when you change its code. The tests run against the same Postgres. The `meter` user can create databases (for example `CREATE DATABASE meter_test`), so your tests can use their own.
+Open the dashboard:
 
-## Changing the mock's settings
-
-The mock's settings live in `.env` (see `.env.example` and `mock-utility-api/README.md`). After a change, run:
-
-```bash
-docker compose up -d mock-utility-api
+```text
+http://localhost:8000/
 ```
 
-- **To see failures**, set `FAIL_503_RATE=0.6`. With good retries almost nothing fails at the default 0.10.
-- **To build without 503s**, set `FAIL_503_RATE=0`. To turn off the other faults too, also set `DUPLICATE_RATE=0` and `CORRECTIONS_ENABLED=false`.
-- Before you finish, delete these settings from `.env` (or set them back to the defaults), run the command again, and check your service still copes.
+## Main Design Decisions
 
-Any new mock container starts with an empty memory of earlier fetches, so corrections start again from the second fetch. The same happens after `docker compose restart mock-utility-api`.
+- **PostgreSQL:** Used for persistent storage of customers, readings, and ingestion status.
+- **Idempotent ingestion:** Repeated runs should not create duplicate readings.
+- **Revision handling:** Only newer revisions replace existing readings.
+- **Separate ingestion and API layers:** Keeps data processing independent from dashboard presentation.
+- **Hourly aggregation:** Usage is calculated from the stored interval readings.
+- **Dashboard:** Provides an operator-focused view of ingestion results and customer usage.
 
-## Starting fresh
+## Limitations and Future Improvements
 
-`docker compose down -v` stops everything and deletes the database.
+- Expand automated test coverage, particularly around retries, revisions, missing readings, and daylight saving time.
+- Improve dashboard filtering and error reporting.
+- Add structured logging and monitoring.
+- Consider background scheduling for automated ingestion.
+- Improve handling and reporting of partially completed ingestion.
 
-## If something doesn't work
+## Project Structure
 
-| Problem | Fix |
-| --- | --- |
-| `port is already allocated` or `address already in use` | Something on your computer already uses that port (often a local Postgres on 5432). Set `DB_PORT`, `APP_PORT` or `MOCK_PORT` in `.env`, for example `DB_PORT=5433`. |
-| Code changes don't apply, or are slow, on Windows | Keep the repo inside WSL (for example `~/ecmx-takehome`), not under `C:\` or `/mnt/c`. It is also much faster. |
-| The build can't download packages | Check your internet connection and try `docker compose build --no-cache`. |
+```text
+.
+├── app/
+│   ├── main.py
+│   ├── database.py
+│   └── static/
+│       ├── index.html
+│       ├── app.js
+│       └── style.css
+├── ingest/
+│   └── ...
+├── tests/
+├── docker-compose.yml
+├── Dockerfile
+├── requirements.txt
+├── README.md
+└── AI_USAGE.md
+```
 
-## Questions
-
-Email catalin@ecometricx.com.
+*The project structure is simplified to highlight the main components.*

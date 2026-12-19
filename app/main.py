@@ -107,8 +107,79 @@ def get_customer_usage(
             sum(float(reading["kwh"]) for reading in readings),
             3
         ),
-        "readings": readings
+        "readings": readings,
+        "hourly_usage": get_hourly_usage(readings, date)
     }
+
+def get_hourly_usage(readings, local_date):
+    timezone = ZoneInfo("America/Los_Angeles")
+
+    start = datetime.combine(
+        local_date,
+        time.min,
+        tzinfo=timezone
+    )
+
+    end = datetime.combine(
+        local_date + timedelta(days=1),
+        time.min,
+        tzinfo=timezone
+    )
+
+    start_utc = start.astimezone(ZoneInfo("UTC"))
+    end_utc = end.astimezone(ZoneInfo("UTC"))
+
+    # Group readings by their actual UTC hour.
+    hourly_data = {}
+
+    for reading in readings:
+        interval = reading["interval_start"]
+
+        if interval.tzinfo is None:
+            interval = interval.replace(tzinfo=ZoneInfo("UTC"))
+
+        interval_utc = interval.astimezone(ZoneInfo("UTC"))
+
+        hour_start = interval_utc.replace(
+            minute=0,
+            second=0,
+            microsecond=0
+        )
+
+        if hour_start not in hourly_data:
+            hourly_data[hour_start] = {
+                "kwh": 0,
+                "actual_readings": 0
+            }
+
+        hourly_data[hour_start]["kwh"] += float(reading["kwh"])
+        hourly_data[hour_start]["actual_readings"] += 1
+
+    results = []
+    current = start_utc
+
+    while current < end_utc:
+        data = hourly_data.get(
+            current,
+            {
+                "kwh": 0,
+                "actual_readings": 0
+            }
+        )
+
+        actual = data["actual_readings"]
+
+        results.append({
+            "hour": current.astimezone(timezone).strftime("%H:00 %Z"),
+            "kwh": round(data["kwh"], 3),
+            "actual_readings": actual,
+            "expected_readings": 4,
+            "missing_readings": 4 - actual
+        })
+
+        current += timedelta(hours=1)
+
+    return results
 
 # TODO: the dashboard (served from here or as its own service, your choice)
 @app.get("/", include_in_schema=False)
